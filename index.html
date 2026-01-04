@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高中形音義大挑戰</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; background-color: #f4f4f9; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .quiz-container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 0 20px rgba(0,0,0,0.1); max-width: 600px; width: 90%; text-align: center; }
+        h1 { color: #333; font-size: 24px; margin-bottom: 10px; }
+        .question-box { font-size: 20px; margin: 20px 0; color: #2c3e50; font-weight: bold; min-height: 60px; display: flex; align-items: center; justify-content: center; }
+        .options-box { display: flex; flex-direction: column; gap: 10px; }
+        button { padding: 12px; font-size: 16px; cursor: pointer; border: 2px solid #ddd; background: white; border-radius: 5px; transition: 0.3s; text-align: left; padding-left: 20px;}
+        button:hover { background-color: #eef; }
+        button.correct { background-color: #d4edda; border-color: #c3e6cb; color: #155724; }
+        button.wrong { background-color: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+        #next-btn { margin-top: 20px; background-color: #3498db; color: white; border: none; display: none; text-align: center; width: 100%; }
+        #next-btn:hover { background-color: #2980b9; }
+        #score-box { margin-top: 20px; font-size: 14px; color: #666; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <h1>📝 高中形音義自我測驗</h1>
+    <div id="score-box">得分: <span id="score">0</span> / 題數: <span id="total">0</span></div>
+    <hr>
+    <div id="quiz-area">
+        <div class="question-box" id="question-text">載入中...</div>
+        <div class="options-box" id="options-area"></div>
+    </div>
+    <button id="next-btn" onclick="loadQuestion()">下一題</button>
+</div>
+
+<script>
+    // ---------------------------------------------------
+    // 資料區：這裡我已經幫您把 15 題都放進去了
+    // ---------------------------------------------------
+    const database = [
+    // --- 第 82 頁：卑、包、比、敝 ---
+    {
+        q: "「稗官野史」的「稗」字讀音為何？",
+        options: ["A. ㄅㄞˋ", "B. ㄅㄟ", "C. ㄆㄧˊ", "D. ㄅㄧˋ"],
+        ans: 0,
+        note: "解析：稗，ㄅㄞˋ。稗官指小官。野史指私家編撰的史書。"
+    },
+    {
+        q: "下列詞語中，「裨」字讀音為「ㄅㄧˋ」的是？",
+        options: ["A. 裨益", "B. 裨將", "C. 偏裨", "D. 裨海紀遊"],
+        ans: 0,
+        note: "解析：裨益 (ㄅㄧˋ) 意指益處。其他選項多讀 ㄆㄧˊ。"
+    },
+    {
+        q: "成語「剛愎自用」的「愎」寫法，下列何者正確？",
+        options: ["A. 剛愎自用", "B. 剛復自用", "C. 剛腹自用", "D. 剛弼自用"],
+        ans: 0,
+        note: "解析：正確為「剛愎自用」。愎，ㄅㄧˋ，固執任性。"
+    },
+    {
+        q: "「如喪考妣」的「妣」讀音與下列何者相同？",
+        options: ["A. 批", "B. 比", "C. 避", "D. 屁"],
+        ans: 1,
+        note: "解析：妣，讀作 ㄅㄧˇ (三聲)。指死去的母親。"
+    },
+    {
+        q: "下列哪一個「炮」字的讀音不同於其他三者？",
+        options: ["A. 炮製", "B. 炮烙", "C. 炮火", "D. 炮羊肉"],
+        ans: 2,
+        note: "解析：炮火讀 ㄆㄠˋ。其他如如法炮製、炮烙皆讀 ㄆㄠˊ。"
+    },
+    // --- 第 83 頁：辟、票 ---
+    {
+        q: "「復辟」一詞的正確讀音為何？",
+        options: ["A. ㄈㄨˋ ㄅㄧˋ", "B. ㄈㄨˋ ㄆㄧˋ", "C. ㄈㄨˋ ㄅㄧ", "D. ㄈㄨˋ ㄆㄧ"],
+        ans: 0,
+        note: "解析：復辟 (ㄅㄧˋ)。意指失去君位者重登寶座。"
+    },
+    {
+        q: "「剛毅木訥」的「訥」讀音為何？",
+        options: ["A. ㄋㄚˋ", "B. ㄋㄜˋ", "C. ㄖㄨㄟˋ", "D. ㄓㄨㄛˊ"],
+        ans: 1,
+        note: "解析：訥，ㄋㄜˋ。意指口才遲鈍。"
+    },
+    {
+        q: "下列詞語中，「剽」字讀音正確的是？",
+        options: ["A. 剽(ㄆㄧㄠ)竊", "B. 剽(ㄆㄧㄠˋ)竊", "C. 剽(ㄅㄧㄠ)竊", "D. 剽(ㄆㄧㄠˇ)竊"],
+        ans: 1,
+        note: "解析：剽竊、剽悍，皆讀 ㄆㄧㄠˋ (四聲)。"
+    },
+    // --- 第 83-84 頁：麻、莫、免、非、專 ---
+    {
+        q: "「靡靡之音」的「靡」讀音為何？",
+        options: ["A. ㄇㄧˊ", "B. ㄇㄧˇ", "C. ㄇㄛˋ", "D. ㄇㄚˊ"],
+        ans: 1,
+        note: "解析：靡靡之音，讀 ㄇㄧˇ。指頹廢淫蕩的音樂。"
+    },
+    {
+        q: "下列何者讀音為「ㄇㄛˋ」？",
+        options: ["A. 觀摩", "B. 臨摹", "C. 漠不關心", "D. 模範"],
+        ans: 2,
+        note: "解析：漠 (ㄇㄛˋ)。A、B、D 皆讀 ㄇㄛˊ。"
+    },
+    {
+        q: "「分娩」的「娩」讀音為何？",
+        options: ["A. ㄨㄢˇ", "B. ㄇㄧㄢˇ", "C. ㄇㄢˇ", "D. ㄈㄢ"],
+        ans: 1,
+        note: "解析：分娩，ㄇㄧㄢˇ。"
+    },
+    {
+        q: "「斐然成章」的「斐」讀音為何？",
+        options: ["A. ㄈㄟ", "B. ㄈㄟˇ", "C. ㄈㄟˋ", "D. ㄆㄟˊ"],
+        ans: 1,
+        note: "解析：斐，ㄈㄟˇ。形容文采美盛。"
+    },
+    // --- 第 84 頁：方、甫、單、氏 ---
+    {
+        q: "「未雨綢繆」的「繆」讀音為何？",
+        options: ["A. ㄇㄧㄡˋ", "B. ㄌㄧㄠˊ", "C. ㄇㄡˊ", "D. ㄐㄧㄠ"],
+        ans: 2,
+        note: "解析：未雨綢繆，ㄇㄡˊ。意指事先做好準備。"
+    },
+    {
+        q: "「防微杜漸」的「防」字，在講義中歸類於哪個偏旁？",
+        options: ["A. 方", "B. 甫", "C. 攴", "D. 戶"],
+        ans: 0,
+        note: "解析：偏旁「方」。防 (ㄈㄤˊ)。"
+    },
+    {
+        q: "「驚魂甫定」的「甫」意思為何？",
+        options: ["A. 廣大", "B. 剛剛、才", "C. 美男子", "D. 輔佐"],
+        ans: 1,
+        note: "解析：甫，剛剛、方才。"
+    },
+    {
+        q: "「簞食壺漿」的「簞」字義為何？",
+        options: ["A. 湯匙", "B. 盛飯的圓形竹器", "C. 酒杯", "D. 車子"],
+        ans: 1,
+        note: "解析：簞，古代盛飯的圓形竹器。"
+    },
+    // --- 第 85 頁：易、屯、台、內、聶 ---
+    {
+        q: "「邋遢」的讀音為何？",
+        options: ["A. ㄌㄚ ㄊㄚˋ", "B. ㄌㄚˊ ㄊㄚ", "C. ㄌㄚˇ ㄊㄚ", "D. ㄌㄚ ㄊㄚ"],
+        ans: 0,
+        note: "解析：邋遢，ㄌㄚ ㄊㄚˋ。形容不整潔。"
+    },
+    {
+        q: "「自貽伊戚」的「貽」意思是？",
+        options: ["A. 遺留、招致", "B. 贈送", "C. 快樂", "D. 欺騙"],
+        ans: 0,
+        note: "解析：貽，留給、招致。全句指自己招致禍患。"
+    },
+    {
+        q: "「剛毅木訥」的「訥」讀音為何？",
+        options: ["A. ㄋㄚˋ", "B. ㄋㄜˋ", "C. ㄖㄨㄟˋ", "D. ㄓㄨㄛˊ"],
+        ans: 1,
+        note: "解析：訥，ㄋㄜˋ (四聲)。"
+    },
+    {
+        q: "「攝人心魄」的「攝」讀音為何？",
+        options: ["A. ㄋㄧㄝˋ", "B. ㄕㄜˋ", "C. ㄓㄜˊ", "D. ㄊㄧㄝ"],
+        ans: 1,
+        note: "解析：攝，ㄕㄜˋ。"
+    },
+    // --- 第 86 頁：各、高、告、干、古、瓜、鬼、貴 ---
+    {
+        q: "「待價而沽」的「沽」意思為何？",
+        options: ["A. 買", "B. 賣", "C. 估計", "D. 停留"],
+        ans: 1,
+        note: "解析：沽，賣。比喻人等待機會，為世所用。"
+    },
+    {
+        q: "「指桑罵槐」的「槐」讀音為何？",
+        options: ["A. ㄍㄨㄟ", "B. ㄎㄨㄟ", "C. ㄏㄨㄞˊ", "D. ㄨㄟˊ"],
+        ans: 2,
+        note: "解析：槐，ㄏㄨㄞˊ。"
+    },
+    {
+        q: "「不虞匱乏」的「匱」讀音為何？",
+        options: ["A. ㄍㄨㄟˋ", "B. ㄎㄨㄟˋ", "C. ㄧˊ", "D. ㄐㄧㄢ"],
+        ans: 1,
+        note: "解析：匱，ㄎㄨㄟˋ。缺乏之意。"
+    },
+    {
+        q: "「病入膏肓」的「肓」讀音為何？",
+        options: ["A. ㄇㄤˊ", "B. ㄏㄨㄤ", "C. ㄩˋ", "D. ㄍㄠ"],
+        ans: 1,
+        note: "解析：肓，ㄏㄨㄤ。指心臟與橫膈膜之間的部位。"
+    },
+    // --- 第 87 頁：可、夸、曷、虫 ---
+    {
+        q: "「婀娜多姿」的「婀」讀音為何？",
+        options: ["A. ㄚ", "B. ㄜ", "C. ㄎㄜ", "D. ㄧ"],
+        ans: 1,
+        note: "解析：婀，ㄜ。"
+    },
+    {
+        q: "「提綱挈領」的「挈」讀音為何？",
+        options: ["A. ㄑㄧㄝˋ", "B. ㄐㄧㄝˊ", "C. ㄑㄧˋ", "D. ㄒㄧㄝˊ"],
+        ans: 0,
+        note: "解析：挈，ㄑㄧㄝˋ。提起。"
+    },
+    {
+        q: "「海市蜃樓」的「蜃」讀音為何？",
+        options: ["A. ㄔㄣˊ", "B. ㄕㄣˋ", "C. ㄓㄣˋ", "D. ㄔㄨㄣˊ"],
+        ans: 1,
+        note: "解析：蜃，ㄕㄣˋ。傳說中的大蛤蜊。"
+    },
+    {
+        q: "「蠱惑人心」的「蠱」讀音為何？",
+        options: ["A. ㄔㄨㄥˊ", "B. ㄍㄨˇ", "C. ㄓㄨㄥ", "D. ㄏㄨㄣˊ"],
+        ans: 1,
+        note: "解析：蠱，ㄍㄨˇ。"
+    },
+    // --- 第 88-89 頁：吉、兼、加、甲、夾、戔、見、斤 ---
+    {
+        q: "「佶屈聱牙」的「佶」讀音為何？",
+        options: ["A. ㄐㄧˊ", "B. ㄐㄧㄝˊ", "C. ㄐㄧ", "D. ㄍㄠˋ"],
+        ans: 0,
+        note: "解析：佶，ㄐㄧˊ。形容文句艱澀難懂。"
+    },
+    {
+        q: "「三緘其口」的「緘」讀音為何？",
+        options: ["A. ㄒㄧㄢˊ", "B. ㄐㄧㄢ", "C. ㄏㄢˊ", "D. ㄓㄣ"],
+        ans: 1,
+        note: "解析：緘，ㄐㄧㄢ。封閉之意。"
+    },
+    {
+        q: "「草菅人命」的「菅」讀音為何？",
+        options: ["A. ㄍㄨㄢ", "B. ㄐㄧㄢ", "C. ㄧㄥˊ", "D. ㄕㄨ"],
+        ans: 1,
+        note: "解析：菅，ㄐㄧㄢ。一種野草。"
+    },
+    {
+        q: "「目不暇給」的「給」讀音為何？",
+        options: ["A. ㄍㄟˇ", "B. ㄐㄧˇ", "C. ㄏㄜˊ", "D. ㄐㄧㄝˊ"],
+        ans: 1,
+        note: "解析：給，ㄐㄧˇ。供給。"
+    },
+    // --- 第 90-91 頁：齊、乞、豈、區、且、巽、肖、襄 ---
+    {
+        q: "「怙惡不悛」的「悛」讀音為何？",
+        options: ["A. ㄑㄩ", "B. ㄑㄩㄢ", "C. ㄐㄩㄣˋ", "D. ㄌㄥˊ"],
+        ans: 1,
+        note: "解析：悛，ㄑㄩㄢ。悔改。"
+    },
+    {
+        q: "「光風霽月」的「霽」讀音為何？",
+        options: ["A. ㄐㄧˋ", "B. ㄑㄧˊ", "C. ㄓㄞ", "D. ㄐㄧㄝ"],
+        ans: 0,
+        note: "解析：霽，ㄐㄧˋ。雨後天晴。"
+    },
+    {
+        q: "「唯妙唯肖」的「肖」讀音為何？",
+        options: ["A. ㄒㄧㄠ", "B. ㄒㄧㄠˋ", "C. ㄒㄩㄝ", "D. ㄕㄠ"],
+        ans: 1,
+        note: "解析：肖，ㄒㄧㄠˋ。相似。"
+    },
+    {
+        q: "「一語成讖」的「讖」讀音為何？",
+        options: ["A. ㄔㄣˋ", "B. ㄒㄧㄢ", "C. ㄐㄧㄢ", "D. ㄗㄢˋ"],
+        ans: 0,
+        note: "解析：讖，ㄔㄣˋ。預言。"
+    },
+    // --- 第 92 頁：支、占、召、兆、周、詹 ---
+    {
+        q: "「針砭」的「砭」讀音為何？",
+        options: ["A. ㄅㄧㄢ", "B. ㄅㄧㄢˇ", "C. ㄈㄚˊ", "D. ㄓㄣ"],
+        ans: 0,
+        note: "解析：砭，ㄅㄧㄢ。古代治病的石針。"
+    },
+    {
+        q: "「瞻仰」的「瞻」與下列何者讀音相同？",
+        options: ["A. 贍養", "B. 沾染", "C. 膽量", "D. 擔憂"],
+        ans: 1,
+        note: "解析：瞻，ㄓㄢ。贍養讀 ㄕㄢˋ；膽讀 ㄉㄢˇ。"
+    },
+    {
+        q: "「莘莘學子」的「莘」讀音為何？",
+        options: ["A. ㄒㄧㄣ", "B. ㄕㄣ", "C. ㄒㄧㄥ", "D. ㄗㄞ"],
+        ans: 1,
+        note: "解析：莘，ㄕㄣ。眾多的樣子。"
+    },
+    // --- 第 93 頁：差、臭、出、芻、失、舌、壽、甚 ---
+    {
+        q: "「乳臭未乾」的「臭」讀音為何？",
+        options: ["A. ㄔㄡˋ", "B. ㄒㄧㄡˋ", "C. ㄒㄧㄡ", "D. ㄔㄡ"],
+        ans: 1,
+        note: "解析：乳臭，ㄒㄧㄡˋ。指氣味。"
+    },
+    {
+        q: "「相形見絀」的「絀」讀音為何？",
+        options: ["A. ㄓㄨㄛó", "B. ㄔㄨˋ", "C. ㄑㄩ", "D. ㄔㄨ"],
+        ans: 1,
+        note: "解析：絀，ㄔㄨˋ。不足、短缺。"
+    },
+    {
+        q: "「甚囂塵上」的「甚」意思為何？",
+        options: ["A. 甚至", "B. 非常、劇烈", "C. 什麼", "D. 小心"],
+        ans: 1,
+        note: "解析：甚，劇烈、厲害。"
+    },
+    // --- 第 93-94 頁：辱、若、卒、喿、此、參、倉 ---
+    {
+        q: "「繁文縟節」的「縟」讀音為何？",
+        options: ["A. ㄖㄨˋ", "B. ㄋㄡˋ", "C. ㄖㄨㄛˋ", "D. ㄗㄨˊ"],
+        ans: 0,
+        note: "解析：縟，ㄖㄨˋ。繁多。"
+    },
+    {
+        q: "「暴殄天物」的「殄」讀音與意義為何？",
+        options: ["A. ㄓㄣ，珍貴", "B. ㄊㄧㄢˇ，滅絕", "C. ㄊㄧㄢˊ，充滿", "D. ㄉㄞˋ，危險"],
+        ans: 1,
+        note: "解析：殄，ㄊㄧㄢˇ。滅絕、糟蹋。"
+    },
+    {
+        q: "下列哪一個「燥」字用法正確？",
+        options: ["A. 心浮氣燥", "B. 枯燥乏味", "C. 燥動不安", "D. 暴燥"],
+        ans: 1,
+        note: "解析：枯燥 (ㄗㄠˋ)。A、C、D 應為「躁」 (足部)。"
+    },
+    {
+        q: "「不亦說乎」的「說」通哪個字？",
+        options: ["A. 說話的說", "B. 脫", "C. 悅", "D. 稅"],
+        ans: 2,
+        note: "解析：通「悅」，高興的意思。讀作 ㄩㄝˋ。"
+    },
+    // --- 第 95 頁：奄、匽、某、牙、堯、酉、吾、無、委... ---
+    {
+        q: "「風行草偃」的「偃」讀音為何？",
+        options: ["A. ㄧㄢˇ", "B. ㄧㄢˋ", "C. ㄢ", "D. ㄧㄝˋ"],
+        ans: 0,
+        note: "解析：偃，ㄧㄢˇ。倒下。"
+    },
+    {
+        q: "「虛與委蛇」的「蛇」讀音為何？",
+        options: ["A. ㄕㄜˊ", "B. ㄧˊ", "C. ㄊㄨㄛ", "D. ㄓㄜˊ"],
+        ans: 1,
+        note: "解析：讀作 ㄧˊ。委蛇：敷衍應付的樣子。"
+    },
+    {
+        q: "「同仇敵愾」的「愾」讀音為何？",
+        options: ["A. ㄎㄞˋ", "B. ㄑㄧˋ", "C. ㄍㄞˋ", "D. ㄏㄣˋ"],
+        ans: 0,
+        note: "解析：愾，ㄎㄞˋ。憤怒。"
+    },
+    {
+        q: "「揠苗助長」的「揠」讀音為何？",
+        options: ["A. ㄧㄢˋ", "B. ㄧㄚˋ", "C. ㄢ", "D. ㄜˋ"],
+        ans: 1,
+        note: "解析：揠，ㄧㄚˋ。拔起。"
+    },
+    {
+        q: "「觥籌交錯」的「觥」讀音為何？",
+        options: ["A. ㄍㄨㄤ", "B. ㄍㄨㄥ", "C. ㄏㄨㄤ", "D. ㄐㄧㄠ"],
+        ans: 1,
+        note: "解析：觥，ㄍㄨㄥ。古代酒器。"
+    },
+    {
+        q: "「不亦說乎」的「說」通哪個字？",
+        options: ["A. 說話的說", "B. 脫", "C. 悅", "D. 稅"],
+        ans: 2,
+        note: "解析：通「悅」，高興的意思。讀作 ㄩㄝˋ。"
+    }
+    ];
+
+    // ---------------------------------------------------
+    // 程式邏輯區 (這下面不要動喔！)
+    // ---------------------------------------------------
+    let currentScore = 0;
+    let totalAnswered = 0;
+    let currentQuestion = null;
+
+    function loadQuestion() {
+        // 隨機選一題
+        const randomIndex = Math.floor(Math.random() * database.length);
+        currentQuestion = database[randomIndex];
+        
+        document.getElementById("question-text").innerText = currentQuestion.q;
+        const optionsArea = document.getElementById("options-area");
+        optionsArea.innerHTML = ""; // 清空舊選項
+        document.getElementById("next-btn").style.display = "none";
+
+        currentQuestion.options.forEach((opt, index) => {
+            const btn = document.createElement("button");
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index, btn);
+            optionsArea.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIndex, btnElement) {
+        const buttons = document.querySelectorAll(".options-box button");
+        // 鎖定所有按鈕不能再按
+        buttons.forEach(btn => btn.disabled = true);
+
+        totalAnswered++;
+        document.getElementById("total").innerText = totalAnswered;
+
+        if (selectedIndex === currentQuestion.ans) {
+            btnElement.classList.add("correct");
+            currentScore++;
+            document.getElementById("score").innerText = currentScore;
+            // 顯示正確提示 (稍微延遲一點點跳出視窗，體驗比較好)
+            if(currentQuestion.note) setTimeout(() => alert("✅ 答對了！\n\n" + currentQuestion.note), 100);
+        } else {
+            btnElement.classList.add("wrong");
+            buttons[currentQuestion.ans].classList.add("correct"); // 顯示正確答案
+             // 顯示錯誤提示
+            if(currentQuestion.note) setTimeout(() => alert("❌ 答錯囉！\n\n" + currentQuestion.note), 100);
+        }
+        
+        document.getElementById("next-btn").style.display = "inline-block";
+    }
+
+    // 確保網頁載入後馬上執行
+    window.onload = loadQuestion;
+</script>
+
+</body>
+</html>
